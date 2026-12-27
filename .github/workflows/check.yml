@@ -1,6 +1,11 @@
 name: Batch checks
 on:
   workflow_dispatch:
+    inputs:
+      verify_only:
+        description: Check private access without running the consumer or writing changes
+        type: boolean
+        default: false
   push:
     branches: [main]
   pull_request:
@@ -33,9 +38,25 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.11'
-      - name: Validate the public library against a pinned private consumer
+      - name: Request scoped repository access
+        id: repo_access
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.CONSUMER_CLIENT_ID }}
+          private-key: ${{ secrets.CONSUMER_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ secrets.CONSUMER_NAME }}
+          permission-contents: write
+      - name: Verify private access without writing
+        if: inputs.verify_only
         env:
-          HOST_KEY: ${{ secrets.CONSUMER_DEPLOY_KEY }}
+          CONSUMER_TOKEN: ${{ steps.repo_access.outputs.token }}
+          CONSUMER_NAME: ${{ secrets.CONSUMER_NAME }}
+        run: python check_consumer.py --verify-access
+      - name: Validate the public library against a pinned private consumer
+        if: ${{ !inputs.verify_only }}
+        env:
+          CONSUMER_TOKEN: ${{ steps.repo_access.outputs.token }}
           SETTINGS: ${{ secrets.COMPATIBILITY_SETTINGS }}
           FIXTURE: ${{ secrets.COMPATIBILITY_FIXTURE }}
         run: python check_consumer.py

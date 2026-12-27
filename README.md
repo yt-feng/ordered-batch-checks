@@ -64,7 +64,7 @@ in memory. Use finite inputs that fit comfortably.
 
 ## Tests
 
-Run `python3 -B -m unittest -v test_ordered_batch`. All examples use synthetic
+Run `python3 -B -m unittest -v`. All examples use synthetic
 values. Process tests are skipped on platforms without fork support.
 
 ## Downstream compatibility
@@ -73,6 +73,14 @@ Push and pull request checks use only the synthetic tests. An owner-only
 manual check also exercises both APIs in a pinned private consumer with
 versioned fixtures. It checks ordered parallel processing and group changes
 against the consumer's reference implementation. Downstream assertions and
-encrypted test reports stay in the consumer repository. The job uses a
-repository-scoped deploy key, verifies GitHub host keys, and pushes only
-to the consumer's report branch. No public artifacts or caches are used.
+encrypted test reports stay in the consumer repository. A GitHub App
+installed on the consumer repository provides a short-lived token with
+read and write access to repository contents. The workflow uses repository
+secrets to authenticate the app. Only the Git fetch and push commands
+receive the token, and reports go to the consumer's report branch.
+No public artifacts or caches are used.
+
+For a manual access check, select `verify_only`. This fetches the tip
+of the consumer's main branch and dry-runs a push of that same commit.
+It skips the consumer tests and leaves the repository unchanged. A dry run
+cannot confirm whether a real update would pass all branch rules.
